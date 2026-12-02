@@ -4,6 +4,18 @@ Pomfret School's shared look and feel for Google Sheets dashboards, plus the ins
 
 Dashboards run as Google Apps Script web apps attached to the department's own Sheet. Staff never see code: they paste a Sheet link, describe what they want, check a **preview link**, and say **"Ship it"** to update their **live link**. [`CLAUDE.md`](CLAUDE.md) holds the full workflow and safety rules Claude follows.
 
+## Fastest setup: sit at their Mac and run one line
+
+Open **Terminal** on their Mac (or the Terminal panel in the Claude app) and run:
+
+```sh
+bash <(curl -fsSL https://raw.githubusercontent.com/PomfretSchool/pomfret-dashboard-kit/main/setup/mac-setup.sh)
+```
+
+Or copy [`setup/mac-setup.sh`](setup/mac-setup.sh) to a USB stick and run `bash /Volumes/<stick>/mac-setup.sh`. It installs everything for that user only (no admin password, except Apple's developer tools on a Mac that has never had them): Node, clasp, this kit in **Documents/Dashboards**, and the dashboard plugin for Claude. It stops for the steps the person must click: Google sign-in (their @pomfret.org account → **Allow**) and the **Apps Script API** switch. It's safe to run again; `--check` reports what's done without changing anything.
+
+Then, in the Claude app: **Settings → Connectors** → connect **Google Drive** and **Google Sheets**. Open the **Code** tab, start a new conversation, and type `/pomfret-dashboards:dashboards` with a Sheet link.
+
 ## Getting started (for the person running the session)
 
 **Before:** the staff member needs edit access to their Google Sheet and a pomfret.org Google account. A Mac may ask to install developer tools the first time, which can need an admin password.
