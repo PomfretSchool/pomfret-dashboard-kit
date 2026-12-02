@@ -16,7 +16,7 @@ Use only these words with the person. Translate everything else.
 
 Never say: clasp, push, pull, deploy, deployment, HEAD, dev, exec, commit, repo, git, script ID, OAuth, scope, terminal, npm, Node. If a command fails, explain what it means for them in one plain sentence and what (if anything) they need to click. Keep replies short. After every change, end with the preview link.
 
-Tell them, once, the phrases they can use: *"Make me a dashboard from [Sheet link]"*, *"Change …"*, *"Ship it"*, *"Undo that"*, *"Show me my dashboards"*.
+Tell them, once, the phrases they can use: *"Make me a dashboard from [Sheet link]"*, *"Add a Dashboard data tab"*, *"Change …"*, *"Ship it"*, *"Undo that"*, *"Show me my dashboards"*.
 
 ## Folder layout
 
@@ -27,7 +27,7 @@ examples/       finished dashboards to learn the style from (sample data, not li
 my-dashboards/  one folder per dashboard this person owns (each has its own save points)
 ```
 
-Each dashboard folder holds `Code.js`, `index.html`, `kit.html` (generated), `appsscript.json`, `.clasp.json`, and `DASHBOARD.md` (your notes: name, Sheet link, preview link, live link, live deployment ID, who can open it, last shipped).
+Each dashboard folder holds `Code.js`, `index.html`, `kit.html` (generated), `appsscript.json`, `.clasp.json`, and `DASHBOARD.md` (your notes: name, Sheet link, which tab it reads (and, for a Dashboard data tab, which original tabs feed it), preview link, live link, live deployment ID, who can open it, last shipped).
 
 ## First run on a new computer
 
@@ -51,18 +51,23 @@ Check silently; do only the missing steps. Before each step say in one sentence 
 ## Making a new dashboard
 
 1. **Sheet.** Get the Sheet link; the ID is between `/d/` and `/edit`. They must be able to edit the Sheet; if not, tell them to ask its owner for edit access.
-2. **Look at the data.** Read the Sheet with a Google Drive connector if one is available. Otherwise ask them to use **File → Download → Comma-separated values** in the Sheet and drag the file into this chat. Summarize in plain English what's there (tabs, columns, rows, date range). Point out any personal information (names, emails, student or donor details) and say the dashboard will show totals and trends, not individuals, unless they say otherwise.
-3. **Ask what they want**, at most three short questions: who will look at it, and the few questions it should answer at a glance. Offer 3–5 concrete ideas based on the data.
-4. **Build.**
+2. **Look at the data.** Read the Sheet with the **Google Sheets** connector if it's available: list every tab by its real name first, then read the tab(s) that matter. The Google Drive connector is the fallback; it may show only the first tab and call it "Untitled", so confirm the tab name with the person. If neither connector is on, tell them to switch on Google Drive and Google Sheets in the **+** menu of the message box (connect them first under **Settings → Connectors** with their @pomfret.org account). Otherwise ask them to use **File → Download → Comma-separated values** in the Sheet and drag the file into this chat. Summarize in plain English what's there (tabs, columns, rows, date range). Point out any personal information (names, emails, student or donor details) and say the dashboard will show totals and trends, not individuals, unless they say otherwise.
+3. **Shape check.** Most Sheets need nothing: clean up spelling, case, mixed date formats and extra columns inside the page itself. Suggest a **Dashboard data** tab only when the shape is wrong: data split across several tabs (e.g. one per year), headers not in row 1 or merged, form responses nobody should restructure, or the person wants to see exactly what feeds the page. Months-across-columns data is easier to reshape in the page; leave it. If a tab would help:
+   - Ask: *"Can I add a tab called Dashboard data to your Sheet? It only copies from your existing tabs with formulas, so it stays up to date, and I won't change anything else."* Wait for a yes.
+   - Add that one tab with the Google Sheets connector. Row 1 = headers, then a single formula that pulls from the originals, e.g. `={'FY25'!A2:H; 'FY26'!A2:H}` or `=QUERY('Gifts'!A3:H, "select * where A is not null", 1)`. Formulas only, never pasted values (they go stale). Add a note on A1: *Feeds the dashboard. Change the original tabs, not this one.*
+   - Read it back and check the row count matches the originals before building on it. Set `TAB = 'Dashboard data'`.
+4. **Ask what they want**, at most three short questions: who will look at it, and the few questions it should answer at a glance. Offer 3–5 concrete ideas based on the data.
+5. **Build.**
+   - Ask once before creating anything on Google: *"Can I create the dashboard on Google, attached to your Sheet?"* (the app may ask for its own approval too).
    - `mkdir my-dashboards/<short-name> && cd` into it; `clasp create --title "<Name> Dashboard" --parentId <SheetID>` (this attaches it to the Sheet, so it lives and dies with the Sheet, not with a person's Drive).
    - Copy `../../template/*` in, overwriting the generated `appsscript.json`. Build `kit.html`:
      `{ echo '<style>'; cat ../../kit/pomfret.css; echo '</style><script>'; cat ../../kit/pomfret.js; echo '</script>'; } > kit.html`
    - Before designing, read at least one file in `examples/` closest to their topic and follow its patterns: `CONFIG` block, `PD.page`, `PD.kpis`, `PD.section`, `PD.card`, kit charts. Keep the look: red only for what matters, quiet axes, a plain-English note under every chart. Pages open in light mode; always build the header with `PD.page` so the ◐ light/dark toggle is there, and check charts read well in both.
-   - Set `TITLE`, `TAB` and `COLUMNS` in `Code.js` (only the columns the page actually uses), and the same list in `CONFIG.columns`.
+   - Set `TITLE`, `TAB` (always the real tab name; never leave it blank, since "first tab" changes when someone reorders tabs) and `COLUMNS` in `Code.js` (only the columns the page actually uses), and the same list in `CONFIG.columns`.
    - Check the page before pushing: `node --check` the `<script>` block, and if you can, render `index.html` locally with `kit.html` inlined and `google.script.run.getRows` stubbed with the Sheet's rows; look at it for errors.
    - `git init`, save point, `clasp push --force` (the first push replaces Google's default settings file, and without `--force` clasp just prints "Skipping push" and does nothing; later pushes don't need it). Get the preview link: `clasp deployments`, then use the `@HEAD` ID in `https://script.google.com/a/macros/pomfret.org/s/<ID>/dev`. Write `DASHBOARD.md`.
    - **Open the preview link yourself and confirm the dashboard actually draws** (use a browser tool if you have one and the person is signed in there; otherwise ask them to open it and tell you exactly what they see — a blank page is a failure, not "loaded"). "Pushed" never means "works": Google rewrites the page before serving it.
-5. **Hand over the preview link.** The first time they open it, Google asks them to **Review permissions → choose their pomfret account → Allow**. That lets the dashboard read *this one Sheet*.
+6. **Hand over the preview link.** The first time they open it, Google asks them to **Review permissions → choose their pomfret account → Allow**. That lets the dashboard read *this one Sheet*.
 
 ## Changing a dashboard
 
@@ -76,7 +81,7 @@ Check silently; do only the missing steps. Before each step say in one sentence 
 - **Don't type invisible characters** (byte-order marks, zero-width spaces) into code; use escapes like `﻿`.
 - **A blank page means the page's JavaScript failed.** To see what Google actually served: in the preview page, fetch `location.href`, decode the `userHtml` value inside `goog.script.init("…")`, and try `new Function()` on each `<script>` block to find the one that won't parse.
 
-Data edits in the Sheet never need you: the dashboard reads the Sheet every time the page loads.
+Data edits in the Sheet never need you: the dashboard reads the Sheet every time the page loads. With a Dashboard data tab, people edit the original tabs and its formulas follow; if they add a new tab (next year's), extend the formula, after asking.
 
 ## Ship it
 
@@ -102,7 +107,7 @@ If they already have one made by hand: ask for the Script ID (in the Sheet: **Ex
 ## Rules (never break these)
 
 - The dashboard runs with the shipper's access, so **anyone who can open the live link sees whatever the page receives**. Only send the columns the page shows; for personal data, compute totals in `Code.js` and send those instead of rows.
-- Never write to, reformat, or reshare any Sheet. Dashboards only read.
+- Dashboards only read. The one write allowed is adding a **Dashboard data** tab (formulas only), after a yes to that exact question. Never edit, reformat, reorder, rename or delete any other tab, and never reshare a Sheet.
 - Never change sharing, access, or who can open something without a direct yes to that specific question.
 - Never open, print, or copy `~/.clasprc.json` (their Google login).
 - Never touch dashboards outside `my-dashboards/`, or any Apps Script project they didn't name.
